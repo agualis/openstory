@@ -34,6 +34,7 @@ import {
   pollMotionJob,
   submitMotionJob,
 } from '@/lib/motion/motion-generation';
+import { resolveMotionEndpoint } from '@/lib/motion/resolve-motion-endpoint';
 import { uploadVideoToStorage } from '@/lib/motion/video-storage';
 import { endSpanSuccess, startGenAISpan } from '@/lib/observability/tracer';
 import { getGenerationChannel } from '@/lib/realtime';
@@ -568,11 +569,14 @@ export class MotionWorkflow extends OpenStoryWorkflowEntrypoint<MotionWorkflowIn
     const job = succeededJob;
 
     // Exact charge from fal's reported billed units (the check-credits `cost`
-    // was only an estimate for the affordability gate).
-    const actualCost = falCostFromUnits(
-      IMAGE_TO_VIDEO_MODELS[model].id,
-      billedUnits
+    // was only an estimate for the affordability gate). Price against the
+    // endpoint actually submitted to — Seedance with refs bills on its
+    // reference-to-video endpoint, not image-to-video (#873).
+    const { endpointId: billedEndpointId } = resolveMotionEndpoint(
+      model,
+      (input.referenceImages?.length ?? 0) > 0
     );
+    const actualCost = falCostFromUnits(billedEndpointId, billedUnits);
 
     await step.do('record-motion-observation', async () => {
       recordMotionObservation({
