@@ -155,10 +155,12 @@ testWithUser.describe('Full Sequence Pipeline', () => {
         page.getByRole('grid', { name: 'Style selection' })
       ).toBeVisible({ timeout: 15_000 });
 
-      // 2. Select a style by clicking the first one (also confirms hydration).
+      // 2. Select a style by clicking the first style tile (also confirms
+      // hydration). Target style tiles by aria-label so the leading "Auto" /
+      // trailing "View all" tiles in the grid are never picked.
       await page
         .getByRole('grid', { name: 'Style selection' })
-        .getByRole('button')
+        .getByRole('button', { name: /^Select .+ style$/ })
         .first()
         .click();
 
